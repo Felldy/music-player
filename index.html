@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    >
+
+    <meta name="theme-color" content="#090909">
+
+    <meta
+        name="apple-mobile-web-app-capable"
+        content="yes"
+    >
+
+    <meta
+        name="apple-mobile-web-app-status-bar-style"
+        content="black-translucent"
+    >
+
+    <meta
+        name="apple-mobile-web-app-title"
+        content="My Player"
+    >
+
+    <meta
+        name="description"
+        content="Personal music player"
+    >
+
+    <link
+        rel="manifest"
+        href="./manifest.json"
+    >
+
+    <link
+        rel="apple-touch-icon"
+        href="./icons/icon-192.png"
+    >
+
+    <title>My Player</title>
+
+    <style>
+
+        /* =================================================
+           RESET
+        ================================================= */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            color-scheme: dark;
+
+            --background: #090909;
+            --surface: #171717;
+            --surface-light: #242424;
+            --text: #ffffff;
+            --muted: #999999;
+            --accent: #1ed760;
+            --danger: #ff5252;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--background);
+            color: var(--text);
+
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "SF Pro Display",
+                "Segoe UI",
+                sans-serif;
+
+            overscroll-behavior: none;
+        }
+
+        body {
+            position: fixed;
+            inset: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            color: inherit;
+        }
+
+        /* =================================================
+           MAIN APP
+        ================================================= */
+
+        .app {
+            width: 100%;
+            height: 100%;
+
+            height: 100dvh;
+
+            display: flex;
+            flex-direction: column;
+
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+
+            overflow: hidden;
+            background: var(--background);
+        }
+
+        /* =================================================
+           HEADER
+        ================================================= */
+
+        .header {
+            flex-shrink: 0;
+
+            padding: 16px 20px 12px;
+
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .logo span {
+            color: var(--accent);
+        }
+
+        .header-label {
+            color: var(--muted);
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        /* =================================================
+           ADD TRACK
+        ================================================= */
+
+        .add-section {
+            flex-shrink: 0;
+            padding: 8px 20px 16px;
+        }
+
+        .add-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            background: var(--surface);
+            border: 1px solid #303030;
+
+            border-radius: 16px;
+            padding: 5px;
+        }
+
+        .add-input {
+            flex: 1;
+            min-width: 0;
+
+            background: transparent;
+            color: white;
+
+            outline: none;
+            border: none;
+
+            padding: 12px 10px;
+            font-size: 14px;
+        }
+
+        .add-input::placeholder {
+            color: #777777;
+        }
+
+        .paste-button {
+            flex-shrink: 0;
+
+            padding: 10px;
+            border-radius: 11px;
+
+            color: var(--muted);
+            background: var(--surface-light);
+
+            font-size: 12px;
+        }
+
+        .add-button {
+            flex-shrink: 0;
+
+            background: var(--accent);
+            color: #000000;
+
+            font-size: 13px;
+            font-weight: 800;
+
+            padding: 12px 17px;
+            border-radius: 11px;
+        }
+
+        .add-button:disabled {
+            opacity: 0.5;
+        }
+
+        /* =================================================
+           LIBRARY
+        ================================================= */
+
+        .library {
+            flex: 1;
+            min-height: 0;
+
+            display: flex;
+            flex-direction: column;
+
+            padding: 0 20px;
+        }
+
+        .library-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            padding: 8px 0 14px;
+        }
+
+        .library-heading h2 {
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .track-count {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .track-list {
+            flex: 1;
+            min-height: 0;
+
+            overflow-y: auto;
+            overflow-x: hidden;
+
+            -webkit-overflow-scrolling: touch;
+
+            scrollbar-width: none;
+
+            padding-bottom: 12px;
+        }
+
+        .track-list::-webkit-scrollbar {
+            display: none;
+        }
+
+        .track-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+
+            padding: 9px 8px;
+            margin-bottom: 4px;
+
+            border-radius: 13px;
+
+            cursor: pointer;
+        }
+
+        .track-item.active {
+            background: #202820;
+        }
+
+        .track-cover {
+            width: 48px;
+            height: 48px;
+
+            flex-shrink: 0;
+
+            border-radius: 9px;
+            object-fit: cover;
+
+            background: var(--surface-light);
+        }
+
+        .track-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .track-title {
+            font-size: 14px;
+            font-weight: 600;
+
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .track-subtitle {
+            color: var(--muted);
+            font-size: 11px;
+
+            margin-top: 5px;
+        }
+
+        .track-status {
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .delete-track {
+            padding: 10px;
+            color: #777777;
+            background: transparent;
+            font-size: 17px;
+        }
+
+        .empty-library {
+            text-align: center;
+            color: var(--muted);
+            padding: 40px 15px;
+
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        /* =================================================
+           PLAYER
+        ================================================= */
+
+        .player {
+            flex-shrink: 0;
+
+            background:
+                linear-gradient(
+                    180deg,
+                    #171717,
+                    #101010
+                );
+
+            border-top: 1px solid #282828;
+
+            padding: 16px 22px 14px;
+        }
+
+        .now-playing {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+
+            margin-bottom: 15px;
+        }
+
+        .now-cover {
+            width: 56px;
+            height: 56px;
+
+            object-fit: cover;
+            flex-shrink: 0;
+
+            border-radius: 11px;
+            background: var(--surface-light);
+        }
+
+        .now-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .now-title {
+            font-size: 14px;
+            font-weight: 700;
+
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .now-subtitle {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+
+        .playing-indicator {
+            color: var(--accent);
+            font-size: 18px;
+        }
+
+        /* =================================================
+           PROGRESS
+        ================================================= */
+
+        .progress-container {
+            margin-bottom: 13px;
+        }
+
+        .progress-slider {
+            width: 100%;
+            height: 4px;
+
+            display: block;
+
+            appearance: none;
+            -webkit-appearance: none;
+
+            background: #444444;
+            border-radius: 10px;
+
+            outline: none;
+        }
+
+        .progress-slider::-webkit-slider-thumb {
+            appearance: none;
+            -webkit-appearance: none;
+
+            width: 12px;
+            height: 12px;
+
+            border-radius: 50%;
+            background: white;
+        }
+
+        .progress-slider::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+
+            border: none;
+            border-radius: 50%;
+            background: white;
+        }
+
+        .time-row {
+            display: flex;
+            justify-content: space-between;
+
+            margin-top: 7px;
+
+            font-size: 10px;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* =================================================
+           PLAYER CONTROLS
+        ================================================= */
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            padding: 0 4px;
+        }
+
+        .control-button {
+            background: transparent;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            color: #bdbdbd;
+            font-size: 21px;
+
+            min-width: 40px;
+            min-height: 42px;
+        }
+
+        .control-button.active {
+            color: var(--accent);
+        }
+
+        .play-button {
+            width: 57px;
+            height: 57px;
+
+            border-radius: 50%;
+
+            background: white;
+            color: black;
+
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .play-button:active {
+            transform: scale(0.94);
+        }
+
+        /* =================================================
+           STATUS
+        ================================================= */
+
+        .status {
+            text-align: center;
+
+            color: var(--muted);
+            font-size: 11px;
+
+            padding-top: 10px;
+
+            min-height: 24px;
+        }
+
+        .status.error {
+            color: var(--danger);
+        }
+
+        /* =================================================
+           SMALL SCREENS
+        ================================================= */
+
+        @media (max-height: 700px) {
+            .header {
+                padding-top: 8px;
+                padding-bottom: 5px;
+            }
+
+            .logo {
+                font-size: 21px;
+            }
+
+            .add-section {
+                padding-top: 4px;
+                padding-bottom: 8px;
+            }
+
+            .player {
+                padding-top: 10px;
+            }
+
+            .now-playing {
+                margin-bottom: 9px;
+            }
+
+            .now-cover {
+                width: 45px;
+                height: 45px;
+            }
+
+            .play-button {
+                width: 49px;
+                height: 49px;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <div class="logo">
+            MY<span>PLAYER</span>
+        </div>
+
+        <div class="header-label">
+            YOUR MUSIC
+        </div>
+
+    </header>
+
+
+    <!-- ADD TRACK -->
+
+    <section class="add-section">
+
+        <div class="add-input-wrapper">
+
+            <input
+                id="youtubeInput"
+                class="add-input"
+                type="url"
+                placeholder="Вставь ссылку YouTube..."
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+            >
+
+            <button
+                id="pasteButton"
+                class="paste-button"
+                type="button"
+            >
+                Вставить
+            </button>
+
+            <button
+                id="addButton"
+                class="add-button"
+                type="button"
+            >
+                Добавить
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- LIBRARY -->
+
+    <main class="library">
+
+        <div class="library-heading">
+
+            <h2>Моя библиотека</h2>
+
+            <span
+                class="track-count"
+                id="trackCount"
+            >
+                0 треков
+            </span>
+
+        </div>
+
+        <div
+            class="track-list"
+            id="trackList"
+        >
+
+            <div class="empty-library">
+                Здесь пока пусто.<br>
+                Добавь первую композицию 🎵
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <!-- PLAYER -->
+
+    <section class="player">
+
+        <div class="now-playing">
+
+            <img
+                id="nowCover"
+                class="now-cover"
+                src=""
+                alt="Обложка"
+            >
+
+            <div class="now-info">
+
+                <div
+                    id="nowTitle"
+                    class="now-title"
+                >
+                    Ничего не воспроизводится
+                </div>
+
+                <div
+                    id="nowSubtitle"
+                    class="now-subtitle"
+                >
+                    Добавь трек в библиотеку
+                </div>
+
+            </div>
+
+            <div
+                id="playingIndicator"
+                class="playing-indicator"
+            >
+                ♪
+            </div>
+
+        </div>
+
+
+        <!-- PROGRESS -->
+
+        <div class="progress-container">
+
+            <input
+                id="progress"
+                class="progress-slider"
+                type="range"
+                min="0"
+                max="1000"
+                value="0"
+                step="1"
+                aria-label="Перемотка"
+            >
+
+            <div class="time-row">
+
+                <span id="currentTime">
+                    0:00
+                </span>
+
+                <span id="totalTime">
+                    0:00
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <!-- CONTROLS -->
+
+        <div class="controls">
+
+            <button
+                id="shuffleButton"
+                class="control-button"
+                type="button"
+                aria-label="Перемешать"
+            >
+                ⤨
+            </button>
+
+
+            <button
+                id="previousButton"
+                class="control-button"
+                type="button"
+                aria-label="Предыдущий трек"
+            >
+                |◀
+            </button>
+
+
+            <button
+                id="playButton"
+                class="control-button play-button"
+                type="button"
+                aria-label="Воспроизвести"
+            >
+                ▶
+            </button>
+
+
+            <button
+                id="nextButton"
+                class="control-button"
+                type="button"
+                aria-label="Следующий трек"
+            >
+                ▶|
+            </button>
+
+
+            <button
+                id="repeatButton"
+                class="control-button"
+                type="button"
+                aria-label="Повтор"
+            >
+                ↻
+            </button>
+
+        </div>
+
+
+        <div
+            id="status"
+            class="status"
+        >
+            Готов к воспроизведению
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- AUDIO -->
+
+<audio
+    id="audio"
+    preload="metadata"
+    playsinline
+>
+</audio>
+
+
+<script>
+
+/* ============================================================
+   CONFIGURATION
+============================================================ */
+
+// IMPORTANT:
+// Replace this address with your deployed backend URL.
+
+const API_BASE = "https://youtube-player-pfg5.onrender.com";
+
+
+/* ============================================================
+   DOM
+============================================================ */
+
+const audio = document.getElementById("audio");
+
+const youtubeInput =
+    document.getElementById("youtubeInput");
+
+const addButton =
+    document.getElementById("addButton");
+
+const pasteButton =
+    document.getElementById("pasteButton");
+
+const trackList =
+    document.getElementById("trackList");
+
+const trackCount =
+    document.getElementById("trackCount");
+
+const nowCover =
+    document.getElementById("nowCover");
+
+const nowTitle =
+    document.getElementById("nowTitle");
+
+const nowSubtitle =
+    document.getElementById("nowSubtitle");
+
+const playingIndicator =
+    document.getElementById("playingIndicator");
+
+const playButton =
+    document.getElementById("playButton");
+
+const previousButton =
+    document.getElementById("previousButton");
+
+const nextButton =
+    document.getElementById("nextButton");
+
+const shuffleButton =
+    document.getElementById("shuffleButton");
+
+const repeatButton =
+    document.getElementById("repeatButton");
+
+const progress =
+    document.getElementById("progress");
+
+const currentTimeElement =
+    document.getElementById("currentTime");
+
+const totalTimeElement =
+    document.getElementById("totalTime");
+
+const statusElement =
+    document.getElementById("status");
+
+
+/* ============================================================
+   APPLICATION STATE
+============================================================ */
+
+const STORAGE_KEY = "my_player_tracks_v1";
+
+let tracks = [];
+
+let currentIndex = -1;
+
+let isShuffle = false;
+
+// off / all / one
+let repeatMode = "off";
+
+let isSeeking = false;
+
+let loadingToken = 0;
+
+
+/* ============================================================
+   STORAGE
+============================================================ */
+
+function loadLibrary() {
+
+    try {
+
+        const saved = localStorage.getItem(
+            STORAGE_KEY
+        );
+
+        if (!saved) {
+            tracks = [];
+            return;
+        }
+
+        const parsed = JSON.parse(saved);
+
+        tracks = Array.isArray(parsed)
+            ? parsed.filter(track =>
+                track &&
+                typeof track.youtube_url === "string" &&
+                typeof track.title === "string"
+            )
+            : [];
+
+    } catch (error) {
+
+        console.error(
+            "Unable to load library:",
+            error
+        );
+
+        tracks = [];
+
+    }
+
+}
+
+
+function saveLibrary() {
+
+    try {
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(tracks)
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Unable to save library:",
+            error
+        );
+
+        setStatus(
+            "Не удалось сохранить библиотеку",
+            true
+        );
+
+    }
+
+}
+
+
+/* ============================================================
+   STATUS
+============================================================ */
+
+function setStatus(message, isError = false) {
+
+    statusElement.textContent = message;
+
+    statusElement.classList.toggle(
+        "error",
+        isError
+    );
+
+}
+
+
+/* ============================================================
+   HELPERS
+============================================================ */
+
+function formatTime(seconds) {
+
+    if (
+        !Number.isFinite(seconds) ||
+        seconds < 0
+    ) {
+        return "0:00";
+    }
+
+    const minutes = Math.floor(
+        seconds / 60
+    );
+
+    const remaining = Math.floor(
+        seconds % 60
+    );
+
+    return (
+        minutes +
+        ":" +
+        String(remaining).padStart(2, "0")
+    );
+
+}
+
+
+function isValidYouTubeURL(value) {
+
+    try {
+
+        const url = new URL(value);
+
+        const allowedHosts = [
+            "youtube.com",
+            "www.youtube.com",
+            "m.youtube.com",
+            "music.youtube.com",
+            "youtu.be",
+            "www.youtu.be"
+        ];
+
+        return (
+            ["https:", "http:"].includes(url.protocol) &&
+            allowedHosts.includes(url.hostname)
+        );
+
+    } catch {
+
+        return false;
+
+    }
+
+}
+
+
+function fallbackCover() {
+
+    return (
+        "data:image/svg+xml;charset=UTF-8," +
+        encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="200"
+                 height="200"
+                 viewBox="0 0 200 200">
+                <rect width="200" height="200"
+                      fill="#242424"/>
+                <text x="100" y="115"
+                      font-size="70"
+                      text-anchor="middle"
+                      fill="#1ed760">♫</text>
+            </svg>
+        `)
+    );
+
+}
+
+
+function getCover(track) {
+
+    return track.thumbnail || fallbackCover();
+
+}
+
+
+/* ============================================================
+   API
+============================================================ */
+
+async function getTrackInfo(youtubeURL) {
+
+    const endpoint =
+        API_BASE.replace(/\/+$/, "") +
+        "/get-audio?url=" +
+        encodeURIComponent(youtubeURL);
+
+    const response = await fetch(endpoint, {
+        method: "GET",
+        headers: {
+            "Accept": "application/json"
+        },
+        cache: "no-store"
+    });
+
+    if (!response.ok) {
+
+        let message = "Ошибка получения информации";
+
+        try {
+
+            const errorData = await response.json();
+
+            message =
+                errorData.detail ||
+                errorData.error ||
+                message;
+
+        } catch {
+            // Keep default message.
+        }
+
+        throw new Error(message);
+
+    }
+
+    return await response.json();
+
+}
+
+
+/* ============================================================
+   ADD TRACK
+============================================================ */
+
+async function addTrack() {
+
+    const youtubeURL = youtubeInput.value.trim();
+
+    if (!youtubeURL) {
+
+        setStatus(
+            "Вставь ссылку YouTube",
+            true
+        );
+
+        return;
+
+    }
+
+    if (!isValidYouTubeURL(youtubeURL)) {
+
+        setStatus(
+            "Некорректная ссылка YouTube",
+            true
+        );
+
+        return;
+
+    }
+
+    const duplicate = tracks.find(
+        track => track.youtube_url === youtubeURL
+    );
+
+    if (duplicate) {
+
+        youtubeInput.value = "";
+
+        const index = tracks.indexOf(duplicate);
+
+        await playTrack(index);
+
+        return;
+
+    }
+
+    addButton.disabled = true;
+
+    setStatus(
+        "Получаю информацию о треке..."
+    );
+
+    try {
+
+        const info = await getTrackInfo(
+            youtubeURL
+        );
+
+        const track = {
+
+            id: info.id || crypto.randomUUID(),
+
+            title: info.title || "Unknown track",
+
+            thumbnail: info.thumbnail || "",
+
+            youtube_url: youtubeURL,
+
+            duration: info.duration || 0
+
+        };
+
+        tracks.push(track);
+
+        saveLibrary();
+
+        renderLibrary();
+
+        youtubeInput.value = "";
+
+        setStatus(
+            "Трек добавлен в библиотеку"
+        );
+
+        await playTrack(
+            tracks.length - 1
+        );
+
+    } catch (error) {
+
+        console.error(error);
+
+        setStatus(
+            error.message || "Ошибка добавления",
+            true
+        );
+
+    } finally {
+
+        addButton.disabled = false;
+
+    }
+
+}
+
+
+/* ============================================================
+   CLIPBOARD
+============================================================ */
+
+async function pasteFromClipboard() {
+
+    try {
+
+        if (!navigator.clipboard ||
+            !navigator.clipboard.readText) {
+
+            throw new Error(
+                "Clipboard API unavailable"
+            );
+
+        }
+
+        const text =
+            await navigator.clipboard.readText();
+
+        if (!text) {
+
+            setStatus(
+                "Буфер обмена пуст",
+                true
+            );
+
+            return;
+
+        }
+
+        youtubeInput.value = text.trim();
+
+        youtubeInput.focus();
+
+        setStatus(
+            "Ссылка вставлена"
+        );
+
+    } catch (error) {
+
+        console.error(error);
+
+        setStatus(
+            "Разреши доступ к буферу обмена или вставь ссылку вручную",
+            true
+        );
+
+    }
+
+}
+
+
+/* ============================================================
+   RENDER LIBRARY
+============================================================ */
+
+function renderLibrary() {
+
+    trackCount.textContent =
+        tracks.length + " треков";
+
+    trackList.innerHTML = "";
+
+    if (tracks.length === 0) {
+
+        const empty = document.createElement("div");
+
+        empty.className = "empty-library";
+
+        empty.textContent =
+            "Здесь пока пусто. Добавь первую композицию 🎵";
+
+        trackList.appendChild(empty);
+
+        return;
+
+    }
+
+    tracks.forEach((track, index) => {
+
+        const item =
+            document.createElement("div");
+
+        item.className = "track-item";
+
+        if (index === currentIndex) {
+            item.classList.add("active");
+        }
+
+        const cover =
+            document.createElement("img");
+
+        cover.className = "track-cover";
+
+        cover.src = getCover(track);
+
+        cover.alt = "";
+
+        cover.loading = "lazy";
+
+        cover.onerror = () => {
+            cover.src = fallbackCover();
+        };
+
+        const info =
+            document.createElement("div");
+
+        info.className = "track-info";
+
+        const title =
+            document.createElement("div");
+
+        title.className = "track-title";
+
+        title.textContent = track.title;
+
+        const subtitle =
+            document.createElement("div");
+
+        subtitle.className = "track-subtitle";
+
+        subtitle.textContent =
+            index === currentIndex
+                ? "Сейчас играет"
+                : "YouTube";
+
+        info.appendChild(title);
+
+        info.appendChild(subtitle);
+
+        const deleteButton =
+            document.createElement("button");
+
+        deleteButton.className = "delete-track";
+
+        deleteButton.type = "button";
+
+        deleteButton.textContent = "×";
+
+        deleteButton.setAttribute(
+            "aria-label",
+            "Удалить трек"
+        );
+
+        deleteButton.addEventListener(
+            "click",
+            event => {
+
+                event.stopPropagation();
+
+                deleteTrack(index);
+
+            }
+        );
+
+        item.appendChild(cover);
+
+        item.appendChild(info);
+
+        if (index === currentIndex) {
+
+            const indicator =
+                document.createElement("div");
+
+            indicator.className = "track-status";
+
+            indicator.textContent =
+                audio.paused ? "Ⅱ" : "♫";
+
+            item.appendChild(indicator);
+
+        }
+
+        item.appendChild(deleteButton);
+
+        item.addEventListener(
+            "click",
+            () => playTrack(index)
+        );
+
+        trackList.appendChild(item);
+
+    });
+
+}
+
+
+/* ============================================================
+   DELETE TRACK
+============================================================ */
+
+function deleteTrack(index) {
+
+    if (
+        index < 0 ||
+        index >= tracks.length
+    ) {
+        return;
+    }
+
+    const wasCurrent =
+        index === currentIndex;
+
+    const oldIndex = currentIndex;
+
+    tracks.splice(index, 1);
+
+    if (wasCurrent) {
+
+        loadingToken++;
+
+        audio.pause();
+
+        audio.removeAttribute("src");
+
+        audio.load();
+
+        currentIndex = -1;
+
+        resetPlayer();
+
+    } else if (index < currentIndex) {
+
+        currentIndex--;
+
+    }
+
+    saveLibrary();
+
+    renderLibrary();
+
+    if (
+        wasCurrent &&
+        tracks.length > 0
+    ) {
+
+        const nextIndex = Math.min(
+            oldIndex,
+            tracks.length - 1
+        );
+
+        playTrack(nextIndex);
+
+    }
+
+}
+
+
+/* ============================================================
+   PLAYER RESET
+============================================================ */
+
+function resetPlayer() {
+
+    nowTitle.textContent =
+        "Ничего не воспроизводится";
+
+    nowSubtitle.textContent =
+        "Добавь трек в библиотеку";
+
+    nowCover.src = fallbackCover();
+
+    playButton.textContent = "▶";
+
+    playingIndicator.textContent = "♪";
+
+    progress.value = 0;
+
+    currentTimeElement.textContent = "0:00";
+
+    totalTimeElement.textContent = "0:00";
+
+    updateMediaSession(null);
+
+}
+
+
+/* ============================================================
+   PLAY TRACK
+============================================================ */
+
+async function playTrack(index) {
+
+    if (
+        index < 0 ||
+        index >= tracks.length
+    ) {
+        return;
+    }
+
+    const token = ++loadingToken;
+
+    currentIndex = index;
+
+    const track = tracks[index];
+
+    renderLibrary();
+
+    nowTitle.textContent = track.title;
+
+    nowSubtitle.textContent =
+        "Получаю аудиопоток...";
+
+    nowCover.src = getCover(track);
+
+    playButton.textContent = "…";
+
+    setStatus(
+        "Подключаю аудиопоток..."
+    );
+
+    audio.pause();
+
+    audio.removeAttribute("src");
+
+    audio.load();
+
+    try {
+
+        // IMPORTANT:
+        // A fresh stream URL is requested every time
+        // a track is selected.
+
+        const info = await getTrackInfo(
+            track.youtube_url
+        );
+
+        if (token !== loadingToken) {
+            return;
+        }
+
+        track.title = info.title || track.title;
+
+        track.thumbnail =
+            info.thumbnail || track.thumbnail;
+
+        track.duration =
+            info.duration || track.duration;
+
+        saveLibrary();
+
+        renderLibrary();
+
+        nowTitle.textContent = track.title;
+
+        nowCover.src = getCover(track);
+
+        nowSubtitle.textContent =
+            "YouTube Audio";
+
+        updateMediaSession(track);
+
+        if (!info.audio_url) {
+
+            throw new Error(
+                "Backend did not return an audio URL"
+            );
+
+        }
+
+        audio.src = info.audio_url;
+
+        audio.load();
+
+        // play() is attempted immediately.
+        // iOS may still require a fresh user gesture.
+
+        await audio.play();
+
+        if (token !== loadingToken) {
+
+            audio.pause();
+
+            return;
+
+        }
+
+        setStatus(
+            "Сейчас играет: " + track.title
+        );
+
+    } catch (error) {
+
+        if (token !== loadingToken) {
+            return;
+        }
+
+        console.error(
+            "Playback error:",
+            error
+        );
+
+        playButton.textContent = "▶";
+
+        nowSubtitle.textContent =
+            "Ошибка воспроизведения";
+
+        setStatus(
+            error.message || "Не удалось воспроизвести трек",
+            true
+        );
+
+    }
+
+}
+
+
+/* ============================================================
+   PLAY / PAUSE
+============================================================ */
+
+async function togglePlay() {
+
+    if (currentIndex === -1) {
+
+        if (tracks.length > 0) {
+
+            await playTrack(0);
+
+        } else {
+
+            setStatus(
+                "Сначала добавь трек",
+                true
+            );
+
+        }
+
+        return;
+
+    }
+
+    if (audio.paused) {
+
+        if (!audio.src) {
+
+            await playTrack(currentIndex);
+
+            return;
+
+        }
+
+        try {
+
+            await audio.play();
+
+        } catch (error) {
+
+            console.error(error);
+
+            setStatus(
+                "Нажми Play ещё раз для запуска",
+                true
+            );
+
+        }
+
+    } else {
+
+        audio.pause();
+
+    }
+
+}
+
+
+/* ============================================================
+   NEXT TRACK
+============================================================ */
+
+async function nextTrack() {
+
+    if (tracks.length === 0) {
+        return;
+    }
+
+    let nextIndex;
+
+    if (repeatMode === "one") {
+
+        nextIndex = currentIndex;
+
+    } else if (isShuffle && tracks.length > 1) {
+
+        do {
+
+            nextIndex = Math.floor(
+                Math.random() * tracks.length
+            );
+
+        } while (nextIndex === currentIndex);
+
+    } else if (currentIndex < tracks.length - 1) {
+
+        nextIndex = currentIndex + 1;
+
+    } else if (repeatMode === "all") {
+
+        nextIndex = 0;
+
+    } else {
+
+        audio.pause();
+
+        audio.currentTime = 0;
+
+        return;
+
+    }
+
+    await playTrack(nextIndex);
+
+}
+
+
+/* ============================================================
+   PREVIOUS TRACK
+============================================================ */
+
+async function previousTrack() {
+
+    if (tracks.length === 0) {
+        return;
+    }
+
+    if (
+        Number.isFinite(audio.currentTime) &&
+        audio.currentTime > 3
+    ) {
+
+        audio.currentTime = 0;
+
+        return;
+
+    }
+
+    let previousIndex;
+
+    if (currentIndex > 0) {
+
+        previousIndex = currentIndex - 1;
+
+    } else if (repeatMode === "all") {
+
+        previousIndex = tracks.length - 1;
+
+    } else {
+
+        audio.currentTime = 0;
+
+        return;
+
+    }
+
+    await playTrack(previousIndex);
+
+}
+
+
+/* ============================================================
+   SHUFFLE
+============================================================ */
+
+function toggleShuffle() {
+
+    isShuffle = !isShuffle;
+
+    shuffleButton.classList.toggle(
+        "active",
+        isShuffle
+    );
+
+    setStatus(
+        isShuffle
+            ? "Перемешивание включено"
+            : "Перемешивание выключено"
+    );
+
+}
+
+
+/* ============================================================
+   REPEAT
+============================================================ */
+
+function toggleRepeat() {
+
+    if (repeatMode === "off") {
+
+        repeatMode = "all";
+
+    } else if (repeatMode === "all") {
+
+        repeatMode = "one";
+
+    } else {
+
+        repeatMode = "off";
+
+    }
+
+    repeatButton.classList.toggle(
+        "active",
+        repeatMode !== "off"
+    );
+
+    repeatButton.textContent =
+        repeatMode === "one"
+            ? "↻¹"
+            : "↻";
+
+    const labels = {
+        off: "Повтор выключен",
+        all: "Повтор всего плейлиста",
+        one: "Повтор одного трека"
+    };
+
+    setStatus(
+        labels[repeatMode]
+    );
+
+}
+
+
+/* ============================================================
+   AUDIO EVENTS
+============================================================ */
+
+audio.addEventListener(
+    "play",
+    () => {
+
+        playButton.textContent = "Ⅱ";
+
+        playingIndicator.textContent = "♫";
+
+        renderLibrary();
+
+        if (
+            currentIndex >= 0 &&
+            navigator.mediaSession
+        ) {
+
+            navigator.mediaSession.playbackState =
+                "playing";
+
+        }
+
+    }
+);
+
+
+audio.addEventListener(
+    "pause",
+    () => {
+
+        playButton.textContent = "▶";
+
+        playingIndicator.textContent = "♪";
+
+        renderLibrary();
+
+        if (
+            currentIndex >= 0 &&
+            navigator.mediaSession
+        ) {
+
+            navigator.mediaSession.playbackState =
+                "paused";
+
+        }
+
+    }
+);
+
+
+audio.addEventListener(
+    "timeupdate",
+    () => {
+
+        if (isSeeking) {
+            return;
+        }
+
+        const duration = audio.duration;
+
+        const current = audio.currentTime;
+
+        if (
+            Number.isFinite(duration) &&
+            duration > 0
+        ) {
+
+            progress.value = Math.round(
+                current / duration * 1000
+            );
+
+            currentTimeElement.textContent =
+                formatTime(current);
+
+            totalTimeElement.textContent =
+                formatTime(duration);
+
+        }
+
+    }
+);
+
+
+audio.addEventListener(
+    "loadedmetadata",
+    () => {
+
+        totalTimeElement.textContent =
+            formatTime(audio.duration);
+
+    }
+);
+
+
+audio.addEventListener(
+    "ended",
+    () => {
+
+        nextTrack();
+
+    }
+);
+
+
+audio.addEventListener(
+    "error",
+    () => {
+
+        if (currentIndex === -1) {
+            return;
+        }
+
+        setStatus(
+            "Ошибка загрузки аудио. Проверь поток или повтори попытку.",
+            true
+        );
+
+    }
+);
+
+
+/* ============================================================
+   SEEKING
+============================================================ */
+
+progress.addEventListener(
+    "input",
+    () => {
+
+        isSeeking = true;
+
+        if (
+            Number.isFinite(audio.duration) &&
+            audio.duration > 0
+        ) {
+
+            const time =
+                Number(progress.value) / 1000 *
+                audio.duration;
+
+            currentTimeElement.textContent =
+                formatTime(time);
+
+        }
+
+    }
+);
+
+
+progress.addEventListener(
+    "change",
+    () => {
+
+        if (
+            Number.isFinite(audio.duration) &&
+            audio.duration > 0
+        ) {
+
+            audio.currentTime =
+                Number(progress.value) / 1000 *
+                audio.duration;
+
+        }
+
+        isSeeking = false;
+
+    }
+);
+
+
+/* ============================================================
+   MEDIA SESSION API
+============================================================ */
+
+function updateMediaSession(track) {
+
+    if (!("mediaSession" in navigator)) {
+        return;
+    }
+
+    if (!track) {
+
+        navigator.mediaSession.metadata = null;
+
+        return;
+
+    }
+
+    try {
+
+        navigator.mediaSession.metadata =
+            new MediaMetadata({
+
+                title: track.title,
+
+                artist: "YouTube",
+
+                album: "My Player",
+
+                artwork: [
+                    {
+                        src: getCover(track),
+                        sizes: "96x96",
+                        type: "image/jpeg"
+                    },
+                    {
+                        src: getCover(track),
+                        sizes: "192x192",
+                        type: "image/jpeg"
+                    },
+                    {
+                        src: getCover(track),
+                        sizes: "512x512",
+                        type: "image/jpeg"
+                    }
+                ]
+
+            });
+
+    } catch (error) {
+
+        console.error(
+            "Media metadata error:",
+            error
+        );
+
+    }
+
+    const handlers = {
+
+        play: () => togglePlay(),
+
+        pause: () => togglePlay(),
+
+        previoustrack: () => previousTrack(),
+
+        nexttrack: () => nextTrack(),
+
+        seekbackward: details => {
+
+            const offset =
+                details.seekOffset || 10;
+
+            audio.currentTime = Math.max(
+                0,
+                audio.currentTime - offset
+            );
+
+        },
+
+        seekforward: details => {
+
+            const offset =
+                details.seekOffset || 10;
+
+            audio.currentTime = Math.min(
+                audio.duration || Infinity,
+                audio.currentTime + offset
+            );
+
+        },
+
+        seekto: details => {
+
+            if (
+                Number.isFinite(details.seekTime)
+            ) {
+
+                audio.currentTime =
+                    details.seekTime;
+
+            }
+
+        }
+
+    };
+
+    for (const [action, handler] of
+        Object.entries(handlers)) {
+
+        try {
+
+            navigator.mediaSession
+                .setActionHandler(
+                    action,
+                    handler
+                );
+
+        } catch (error) {
+
+            console.warn(
+                "Media action unsupported:",
+                action
+            );
+
+        }
+
+    }
+
+}
+
+
+/* ============================================================
+   MEDIA POSITION STATE
+============================================================ */
+
+function updatePositionState() {
+
+    if (!("mediaSession" in navigator)) {
+        return;
+    }
+
+    if (
+        typeof navigator.mediaSession
+            .setPositionState !== "function"
+    ) {
+        return;
+    }
+
+    if (
+        !Number.isFinite(audio.duration) ||
+        audio.duration <= 0
+    ) {
+        return;
+    }
+
+    try {
+
+        navigator.mediaSession.setPositionState({
+
+            duration: audio.duration,
+
+            playbackRate: audio.playbackRate,
+
+            position: Math.min(
+                audio.currentTime,
+                audio.duration
+            )
+
+        });
+
+    } catch (error) {
+
+        // Position updates are optional.
+
+    }
+
+}
+
+
+audio.addEventListener(
+    "timeupdate",
+    updatePositionState
+);
+
+
+/* ============================================================
+   BUTTON EVENTS
+============================================================ */
+
+addButton.addEventListener(
+    "click",
+    addTrack
+);
+
+
+pasteButton.addEventListener(
+    "click",
+    pasteFromClipboard
+);
+
+
+youtubeInput.addEventListener(
+    "keydown",
+    event => {
+
+        if (event.key === "Enter") {
+
+            addTrack();
+
+        }
+
+    }
+);
+
+
+playButton.addEventListener(
+    "click",
+    togglePlay
+);
+
+
+previousButton.addEventListener(
+    "click",
+    previousTrack
+);
+
+
+nextButton.addEventListener(
+    "click",
+    nextTrack
+);
+
+
+shuffleButton.addEventListener(
+    "click",
+    toggleShuffle
+);
+
+
+repeatButton.addEventListener(
+    "click",
+    toggleRepeat
+);
+
+
+/* ============================================================
+   SERVICE WORKER REGISTRATION
+============================================================ */
+
+if ("serviceWorker" in navigator) {
+
+    window.addEventListener(
+        "load",
+        async () => {
+
+            try {
+
+                await navigator.serviceWorker.register(
+                    "./sw.js"
+                );
+
+                console.log(
+                    "Service Worker registered"
+                );
+
+            } catch (error) {
+
+                console.error(
+                    "Service Worker registration failed:",
+                    error
+                );
+
+            }
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   INITIALIZATION
+============================================================ */
+
+function initializeApp() {
+
+    nowCover.src = fallbackCover();
+
+    loadLibrary();
+
+    renderLibrary();
+
+    if (tracks.length > 0) {
+
+        setStatus(
+            "Библиотека загружена. Треков: " +
+            tracks.length
+        );
+
+    }
+
+}
+
+
+initializeApp();
+
+</script>
+
+</body>
+</html>
