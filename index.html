@@ -1119,30 +1119,19 @@ async function getTrackInfo(youtubeURL) {
    ADD TRACK
 ============================================================ */
 
+
 async function addTrack() {
 
     const youtubeURL = youtubeInput.value.trim();
 
     if (!youtubeURL) {
-
-        setStatus(
-            "Вставь ссылку YouTube",
-            true
-        );
-
+        setStatus("Вставь ссылку YouTube", true);
         return;
-
     }
 
     if (!isValidYouTubeURL(youtubeURL)) {
-
-        setStatus(
-            "Некорректная ссылка YouTube",
-            true
-        );
-
+        setStatus("Некорректная ссылка YouTube", true);
         return;
-
     }
 
     const duplicate = tracks.find(
@@ -1150,28 +1139,20 @@ async function addTrack() {
     );
 
     if (duplicate) {
-
         youtubeInput.value = "";
 
-        const index = tracks.indexOf(duplicate);
-
-        await playTrack(index);
-
+        setStatus("Этот трек уже есть в библиотеке");
         return;
-
     }
 
     addButton.disabled = true;
 
-    setStatus(
-        "Получаю информацию о треке..."
-    );
+    setStatus("Получаю информацию о треке...");
 
     try {
 
-        const info = await getTrackInfo(
-            youtubeURL
-        );
+        // Получаем информацию только один раз.
+        const info = await getTrackInfo(youtubeURL);
 
         const track = {
 
@@ -1187,6 +1168,7 @@ async function addTrack() {
 
         };
 
+        // Сохраняем композицию в библиотеку.
         tracks.push(track);
 
         saveLibrary();
@@ -1195,13 +1177,8 @@ async function addTrack() {
 
         youtubeInput.value = "";
 
-        setStatus(
-            "Трек добавлен в библиотеку"
-        );
-
-        await playTrack(
-            tracks.length - 1
-        );
+        // Не запускаем воспроизведение автоматически.
+        setStatus("Трек добавлен в библиотеку");
 
     } catch (error) {
 
@@ -1219,6 +1196,7 @@ async function addTrack() {
     }
 
 }
+
 
 
 /* ============================================================
@@ -1503,6 +1481,7 @@ function resetPlayer() {
    PLAY TRACK
 ============================================================ */
 
+
 async function playTrack(index) {
 
     if (
@@ -1523,15 +1502,13 @@ async function playTrack(index) {
     nowTitle.textContent = track.title;
 
     nowSubtitle.textContent =
-        "Получаю аудиопоток...";
+        "Подключаю аудиопоток...";
 
     nowCover.src = getCover(track);
 
     playButton.textContent = "…";
 
-    setStatus(
-        "Подключаю аудиопоток..."
-    );
+    setStatus("Подключаю аудиопоток...");
 
     audio.pause();
 
@@ -1541,11 +1518,16 @@ async function playTrack(index) {
 
     try {
 
-        // IMPORTANT:
-        // A fresh stream URL is requested every time
-        // a track is selected.
+        // Используем ранее сохранённые метаданные.
+        // Повторный getTrackInfo() не требуется.
 
-        const info = await getTrackInfo(
+        const streamURL = new URL(
+            "/stream",
+            API_BASE
+        );
+
+        streamURL.searchParams.set(
+            "url",
             track.youtube_url
         );
 
@@ -1553,42 +1535,27 @@ async function playTrack(index) {
             return;
         }
 
-        track.title = info.title || track.title;
-
-        track.thumbnail =
-            info.thumbnail || track.thumbnail;
-
-        track.duration =
-            info.duration || track.duration;
-
-        saveLibrary();
-
-        renderLibrary();
+        // Проверяем наличие обязательных данных.
+        if (!track.title || !track.youtube_url) {
+            throw new Error(
+                "Недостаточно данных для воспроизведения"
+            );
+        }
 
         nowTitle.textContent = track.title;
 
         nowCover.src = getCover(track);
 
-        nowSubtitle.textContent =
-            "YouTube Audio";
+        nowSubtitle.textContent = "YouTube Audio";
 
         updateMediaSession(track);
 
-        if (!info.audio_url) {
-
-            throw new Error(
-                "Backend did not return an audio URL"
-            );
-
-        }
-
-        audio.src = info.audio_url;
+        // Backend самостоятельно обслуживает поток.
+        audio.src = streamURL.toString();
 
         audio.load();
 
-        // play() is attempted immediately.
-        // iOS may still require a fresh user gesture.
-
+        // Запускаем воспроизведение.
         await audio.play();
 
         if (token !== loadingToken) {
